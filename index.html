@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movie Dates for Sacchudon</title>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#1a0b14;--panel:#2d1424;--accent:#ff6f91;--text:#fff1f4}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px Nunito,sans-serif}
+h1{font-family:'Yeseva One',serif;font-weight:400;margin:0}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #fff3;background:#0004;color:inherit;padding:8px 12px}
+button{cursor:pointer}button.main{background:var(--accent);color:#1a0b14;font-weight:700;border:0}
+option{color:#000}label.btn{border:1px solid #fff3;border-radius:10px;padding:8px 12px;cursor:pointer}
+#lobby{min-height:100vh;display:grid;place-items:center;padding:16px}
+.ticket{background:var(--accent);color:#2d1424;width:min(420px,100%);border-radius:18px;text-align:center}
+.ticket>div{padding:24px;display:grid;gap:12px}
+.ticket>div+div{border-top:4px dashed var(--bg)}
+.ticket h1{font-size:40px}.ticket input{background:#fff;border:0}
+.ticket button{background:#2d1424;color:#fff;border:0}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px}
+header h1{font-size:22px;margin-right:auto}
+input[type=color]{width:44px;height:38px;padding:3px}
+#room{display:grid;grid-template-columns:1fr 310px;gap:10px;padding:0 10px 10px;background:var(--bg);height:calc(100vh - 62px)}
+#room.nochat{grid-template-columns:1fr}.nochat aside{display:none!important}
+#room.full{position:fixed;inset:0;height:100%;z-index:9;padding:8px}
+#room:fullscreen{height:100%;padding:8px}
+main{display:flex;flex-direction:column;gap:8px;min-height:0}
+#stage{position:relative;flex:1;background:#000;border-radius:14px;overflow:hidden;min-height:220px}
+#movie{width:100%;height:100%;object-fit:contain}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:120px 'Yeseva One';pointer-events:none;text-shadow:0 0 30px var(--accent)}
+.bubble{position:absolute;width:150px;aspect-ratio:4/3;object-fit:cover;border:3px solid var(--accent);border-radius:16px;background:var(--panel);cursor:grab;touch-action:none;right:12px;top:12px}
+#me{top:136px;transform:scaleX(-1)}
+.float{position:absolute;bottom:0;font-size:44px;animation:up 2.5s ease-out forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-55vh);opacity:0}}
+.bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+aside{display:flex;flex-direction:column;background:var(--panel);border-radius:14px;padding:10px;min-height:0}
+#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.msg{padding:7px 11px;border-radius:12px;background:#fff1;align-self:flex-start;max-width:90%;overflow-wrap:anywhere}
+.mine{align-self:flex-end;background:var(--accent);color:#1a0b14}
+.sys{align-self:center;background:none;opacity:.7;font-size:13px;text-align:center}
+form{display:flex;gap:6px;margin-top:8px}form input{flex:1;min-width:0}
+.dim header{opacity:.15}.dim header:hover{opacity:1}.dim,.dim #room{background:#000}
+@media(max-width:760px){#room{grid-template-columns:1fr;height:auto}#stage{height:45vh;flex:none}aside{height:40vh}.bubble{width:90px}#me{top:86px}}
+</style></head><body>
+
+<section id="lobby"><div class="ticket">
+<div><h1>Movie Dates for Sacchudon</h1><p>Admit two. Same movie, same moment, any distance.</p>
+<input id="name" placeholder="Your name" aria-label="Your name"></div>
+<div><button id="create">Create our room</button>
+<input id="code" placeholder="Or paste the room code" aria-label="Room code">
+<button id="join">Join the date</button></div>
+</div></section>
+
+<div id="app" hidden>
+<header><h1>Movie Dates</h1><span id="status">Connecting…</span>
+<button class="main" id="invite">Copy invite</button>
+<select id="theme" aria-label="Theme"><option value="#1a0b14,#2d1424,#ff6f91">Rose velvet</option><option value="#0b1022,#172044,#8fb0ff">Midnight sky</option><option value="#17100a,#2c1e10,#ffc247">Popcorn gold</option><option value="#071512,#10291f,#6fe0b0">Forest night</option></select>
+<input type="color" id="accent" value="#ff6f91" aria-label="Accent colour">
+<button id="lights">Lights</button></header>
+<div id="room">
+<main>
+<div id="stage"><video id="movie" controls playsinline controlslist="nofullscreen"></video><div id="count"></div>
+<video class="bubble" id="them" autoplay playsinline></video><video class="bubble" id="me" autoplay playsinline muted></video></div>
+<div class="bar">
+<label class="btn">🎞️ Open movie<input type="file" id="file" accept="video/*" hidden></label>
+<button id="stream">📡 Stream my file</button>
+<button id="screen">🖥️ Share screen</button>
+<button id="link">🔗 Video link</button>
+<label class="btn">💬 Subtitles<input type="file" id="subs" accept=".srt,.vtt" hidden></label>
+</div>
+<div class="bar">
+<button id="back">⏪ 10s</button><button id="play">⏯️</button><button id="fwd">10s ⏩</button>
+<button class="main" id="together">Start together 3-2-1</button>
+<button id="mic">🎙️ Mic on</button><button id="camera">📷 Cam on</button>
+<button id="chatbtn">Hide chat</button><button id="full">⛶ Fullscreen</button>
+</div>
+<div class="bar" id="reacts"><button>❤️</button><button>😘</button><button>😂</button><button>🥺</button><button>😱</button><button>🍿</button></div>
+</main>
+<aside><div id="msgs"></div><form id="form"><input id="text" placeholder="Whisper something…" autocomplete="off" aria-label="Message"><button class="main">Send</button></form></aside>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id), v=$('movie');
+let peer,conn,cam,room,host,name,partner='Your date',out,movieCall,watching=false,mute=0;
+
+const send=o=>{if(conn&&conn.open)conn.send(o)};
+function add(text,cls='sys'){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('msgs').append(d);$('msgs').scrollTop=1e9}
+const status=t=>$('status').textContent=t;
+const play=()=>v.play().catch(()=>add('Tap ⏯️ to start the movie on your side.'));
+
+async function start(isHost){
+  host=isHost;
+  const code=$('code').value.trim().split('#').pop();
+  if(!host&&!code)return alert('Paste the room code first.');
+  if(!window.Peer)return alert('Could not load. Check your internet and reload.');
+  name=$('name').value.trim()||(host?'Me':'Love');
+  $('lobby').hidden=true;$('app').hidden=false;
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{width:480},audio:{echoCancellation:true,noiseSuppression:true}});$('me').srcObject=cam}
+  catch(e){add('Camera or mic is blocked. Allow it in browser settings and reload to be seen.')}
+  room=host?(sessionStorage.room||'sd-'+Math.random().toString(36).slice(2,10)):code;
+  if(host)sessionStorage.room=room; else $('invite').hidden=true;
+  peer=new Peer(host?room:undefined);
+  peer.on('open',()=>{if(host){status('Waiting for your date');add('Your room code: '+room)}else dial()});
+  peer.on('connection',c=>{if(conn&&conn.open)c.on('open',()=>c.close());else wire(c)});
+  peer.on('call',call=>{
+    if(!conn||call.peer!==conn.peer)return call.close();
+    call.answer();
+    call.on('stream',s=>{
+      if(call.metadata==='cam'){$('them').srcObject=s;return}
+      watching=true;v.controls=false;v.removeAttribute('src');v.srcObject=s;play();
+    });
+  });
+  peer.on('disconnected',()=>peer.reconnect());
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){status('Room not open yet, retrying');setTimeout(dial,3000)}else status('Connection problem: '+e.type)});
+}
+function dial(){if(!conn||!conn.open)wire(peer.connect(room,{reliable:true}))}
+function wire(c){
+  conn=c;
+  c.on('open',()=>{status('Together 💞');send({t:'hi',name});if(cam)peer.call(c.peer,cam,{metadata:'cam'});if(out)share(out)});
+  c.on('data',got);
+  c.on('close',()=>{if(c!==conn)return;status(partner+' left');$('them').srcObject=null;reset();if(!host)setTimeout(dial,3000)});
+}
+function got(d){
+  if(d.t==='hi'){partner=d.name;add(partner+' is here 🍿')}
+  if(d.t==='chat')add(partner+': '+d.text,'');
+  if(d.t==='note')add(d.text);
+  if(d.t==='react')float(d.e);
+  if(d.t==='theme')theme(d.v);
+  if(d.t==='count')countdown();
+  if(d.t==='ctl'&&!watching)apply(d.a);
+  if(d.t==='reset')reset();
+  if(d.t==='url')load(d.url);
+  if((d.t==='sync'||d.t==='beat')&&!watching&&!out){
+    const far=Math.abs(v.currentTime-d.time)>(d.t==='beat'?1.5:.6);
+    if(d.t==='beat'&&(v.paused||!far))return;
+    mute=Date.now()+800;
+    if(far)v.currentTime=d.time;
+    if(d.t==='sync')d.paused?v.pause():play();
+  }
+}
+function reset(){if(watching){watching=false;v.srcObject=null;v.controls=true}}
+function stopShare(){
+  if(movieCall)movieCall.close();
+  if(out){send({t:'reset'});if(v.srcObject===out){out.getTracks().forEach(t=>t.stop());v.srcObject=null;v.muted=false}}
+  out=movieCall=null;
+}
+function share(s){out=s;if(movieCall)movieCall.close();if(conn&&conn.open)movieCall=peer.call(conn.peer,s,{metadata:'movie'})}
+function load(src){stopShare();reset();v.srcObject=null;v.src=src}
+['play','pause','seeked'].forEach(n=>v.addEventListener(n,()=>{if(!watching&&!out&&Date.now()>mute)send({t:'sync',time:v.currentTime,paused:v.paused})}));
+setInterval(()=>{if(host&&!v.paused&&!watching&&!out)send({t:'beat',time:v.currentTime})},4000);
+
+function apply(a){if(a===0)v.paused?play():v.pause();else v.currentTime+=a}
+function act(a){if(watching){if(v.paused)return play();send({t:'ctl',a})}else apply(a)}
+function countdown(){
+  let n=3;const tick=()=>{$('count').textContent=n||'';if(n--)setTimeout(tick,1000);else{mute=Date.now()+900;if(!watching)play()}};tick();
+}
+function float(e){const s=document.createElement('span');s.className='float';s.textContent=e;s.style.left=10+Math.random()*75+'%';$('stage').append(s);setTimeout(()=>s.remove(),2500)}
+function theme(a){['bg','panel','accent'].forEach((k,i)=>document.documentElement.style.setProperty('--'+k,a[i]));$('accent').value=a[2]}
+
+$('create').onclick=()=>start(true);
+$('join').onclick=()=>start(false);
+if(location.hash){$('code').value=location.hash.slice(1);$('create').hidden=true}
+$('invite').onclick=()=>{const l=location.href.split('#')[0]+'#'+room;navigator.clipboard.writeText(l).then(()=>add('Invite copied. Send it to your love.'),()=>add('Send this link: '+l))};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;load(URL.createObjectURL(f));send({t:'note',text:name+' opened '+f.name})};
+$('stream').onclick=async()=>{
+  if(!v.src)return add('Open a movie first, then stream it.');
+  const get=v.captureStream||v.mozCaptureStream;
+  if(!get)return add('This browser cannot stream files. Use Chrome on a laptop.');
+  await play();share(get.call(v));send({t:'note',text:name+' is streaming the movie'});
+};
+$('screen').onclick=async()=>{
+  try{const s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});stopShare();reset();v.removeAttribute('src');v.srcObject=s;v.muted=true;play();share(s);s.getVideoTracks()[0].onended=stopShare}
+  catch(e){add('Screen sharing did not start. It needs a laptop or desktop browser.')}
+};
+$('link').onclick=()=>{const u=prompt('Paste a direct video link (.mp4 or .webm)');if(u){load(u);send({t:'url',url:u})}};
+$('subs').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  let s=await f.text();if(/\.srt$/i.test(f.name))s='WEBVTT\n\n'+s.replace(/(\d\d:\d\d:\d\d),(\d{3})/g,'$1.$2');
+  v.querySelectorAll('track').forEach(t=>t.remove());
+  const t=document.createElement('track');t.src=URL.createObjectURL(new Blob([s],{type:'text/vtt'}));v.append(t);t.track.mode='showing';
+};
+$('back').onclick=()=>act(-10);$('play').onclick=()=>act(0);$('fwd').onclick=()=>act(10);
+$('together').onclick=()=>{send({t:'count'});countdown()};
+function toggle(kind,btn,label){const t=cam&&cam.getTracks().find(t=>t.kind===kind);if(!t)return;t.enabled=!t.enabled;btn.textContent=label+(t.enabled?' on':' off')}
+$('mic').onclick=e=>toggle('audio',e.target,'🎙️ Mic');
+$('camera').onclick=e=>toggle('video',e.target,'📷 Cam');
+$('chatbtn').onclick=e=>e.target.textContent=$('room').classList.toggle('nochat')?'Show chat':'Hide chat';
+$('full').onclick=()=>{const r=$('room');if(document.fullscreenElement)document.exitFullscreen();else r.requestFullscreen?r.requestFullscreen():r.classList.toggle('full')};
+$('reacts').onclick=e=>{if(e.target.tagName==='BUTTON'){float(e.target.textContent);send({t:'react',e:e.target.textContent})}};
+$('form').onsubmit=e=>{e.preventDefault();const x=$('text').value.trim();if(!x)return;if(!conn||!conn.open)return add('Not connected yet.');send({t:'chat',text:x});add(x,'mine');$('text').value=''};
+const pick=a=>{theme(a);send({t:'theme',v:a})};
+$('theme').onchange=e=>pick(e.target.value.split(','));
+$('accent').onchange=e=>{const c=getComputedStyle(document.documentElement);pick([c.getPropertyValue('--bg'),c.getPropertyValue('--panel'),e.target.value])};
+$('lights').onclick=()=>document.body.classList.toggle('dim');
+document.querySelectorAll('.bubble').forEach(b=>{
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);const x=e.clientX-b.offsetLeft,y=e.clientY-b.offsetTop;
+    b.onpointermove=m=>{b.style.right='auto';b.style.left=m.clientX-x+'px';b.style.top=m.clientY-y+'px'};
+    b.onpointerup=()=>b.onpointermove=null};
+});
+</script></body></html>
